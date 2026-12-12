@@ -144,12 +144,45 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .cols .on i{background:var(--acc)}}
 .cols .on{color:var(--ink);font-weight:700}
 </style>
+<style>
+.pchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.pchips::-webkit-scrollbar{display:none}
+#plab{margin:8px 2px 12px}
+.donut{display:grid;grid-template-columns:minmax(0,136px) minmax(0,1fr);gap:14px;align-items:center}
+.donut svg{width:100%;height:auto;display:block}
+.donut .dt{font:800 20px "Plus Jakarta Sans",sans-serif;fill:var(--ink)}.donut .ds{font-size:12px;fill:var(--mut)}
+.donut ul{list-style:none;margin:0;padding:0}
+.donut li button{display:flex;align-items:center;gap:8px;width:100%;padding:6px 0;font-size:14px;text-align:left;min-height:34px}
+.donut .nm{flex:1;line-height:1.25}
+@media(max-width:360px){.donut{grid-template-columns:1fr}.donut svg{max-width:200px;margin:0 auto}}
+.sbar{display:flex;gap:2px;height:22px;border-radius:8px;overflow:hidden;background:var(--soft)}
+.sbar i{display:block;height:100%}
+.sbar.tgt{height:6px;opacity:.45;margin-top:6px;border-radius:3px}
+.srow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;font-size:15px}
+.srow+.srow{border-top:1px solid var(--line)}
+.srow b{text-align:right}.srow em{grid-column:2/4;font-style:normal;font-size:13px;color:var(--mut);margin-top:-4px}
+.plot{position:relative;height:170px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:8px}
+.plot .col{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;opacity:.45}
+.plot .col.in{opacity:1}
+.plot .v{font-size:11px;font-weight:700;white-space:nowrap;padding-bottom:3px}
+.plot .bar{width:100%;max-width:40px;display:flex;flex-direction:column-reverse;border-radius:8px 8px 3px 3px;overflow:hidden;min-height:2px;gap:1px}
+.plot .bar i{display:block;min-height:1px}
+.bline{position:absolute;left:0;right:0;border-top:2px dashed var(--cor);z-index:1;pointer-events:none}
+.mlabs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;font-size:12px;color:var(--mut);text-align:center;margin-top:6px}
+.mlabs .on{color:var(--ink);font-weight:800}
+.tleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mut);margin-top:12px}
+.tleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.tleg i.dash{width:14px;height:0;border-top:2px dashed var(--cor);border-radius:0;vertical-align:3px}
+</style>
 <section id="analisi" hidden>
+  <div class="pchips" role="group" aria-label="Periodo"><button class="fchip" data-p="1">Mese</button><button class="fchip" data-p="3">3 mesi</button><button class="fchip" data-p="6">6 mesi</button><button class="fchip" data-p="y">Da inizio anno</button></div>
+  <p class="mut" id="plab"></p>
   <div class="ins" id="ins"></div>
+  <h2>Dove vanno i soldi</h2><div class="card" id="donut"></div>
+  <h2>Come usi le entrate</h2><div class="card" id="split"></div>
+  <h2>Mese per mese</h2><div class="card" id="trend"></div>
   <h2>Categorie</h2><div class="card" id="cats" style="padding:6px 16px"></div>
   <h2>Dove compri più spesso</h2><div class="card" id="merch" style="padding:6px 16px"></div>
   <h2>In che giorni spendi</h2><div class="card"><div class="cols" id="wdays"></div></div>
-  <h2>Mese per mese</h2><div class="card"><div class="cols" id="trend"></div><p class="mut" style="margin:10px 0 0">Spese degli ultimi sei mesi. I trasferimenti tra i tuoi conti non sono contati.</p></div>
 </section>
 
 <style>
@@ -425,44 +458,97 @@ function renderList(){
 }
 
 const revDone=k=>items(k).some(t=>t.src==='revolut');
-function insights(){
-  const s=stats(view),{dim,isCur,day,m}=info(view),out=s.it.filter(t=>t.t==='out'),L=[];
-  if(!out.length&&!s.i)return L;
-  const gp=gap(view,view+'-01');
-  if(gp&&mkey(gp)===view)L.push({k:'warn',fig:fd(gp),h:'Mese incompleto',p:`Una parte dei tuoi movimenti parte dal ${fd(gp)}: i totali di ${MESI[m-1]} non contano i giorni prima. Importa un periodo più lungo per un quadro completo.`});
-  const pk=prevK(view),pc=cum(pk),pinf=info(pk),cd=isCur?Math.min(day,pinf.dim):pinf.dim;
-  if(pc[cd]>0&&s.o>0&&comparable(view,pk)){const diff=s.o-pc[cd];L.push({k:diff>0?'warn':'good',fig:(diff>0?'+':'−')+eur0(Math.abs(diff)),h:diff>0?'Stai spendendo di più':'Stai spendendo di meno',p:`Rispetto a ${MESI[pinf.m-1]}${isCur?' allo stesso giorno':''}: ${eur0(s.o)} contro ${eur0(pc[cd])}.`})}
-  if(isCur&&s.o>0&&day>=5){const big=out.filter(t=>t.a>=5000&&t.a>=s.o*.15),bs=big.reduce((x,t)=>x+t.a,0),proj=Math.round(bs+(s.o-bs)/day*dim);L.push({k:S.set.budget&&proj>S.set.budget?'warn':'',fig:eur0(proj),h:'Stima di fine mese',p:`Se continui come nei primi ${day} giorni`+(big.length?`, contando una volta sola ${big.length===1?'la spesa grossa di '+eur0(bs)+' ('+name(big[0])+')':'le '+big.length+' spese grosse ('+eur0(bs)+')'}`:'')+'.'+(S.set.budget?` Il budget è ${eur0(S.set.budget)}.`:'')})}
-  if(s.i){const sav=s.i-s.o;L.push({k:sav<0?'warn':'good',fig:Math.round(sav/s.i*100)+'%',h:sav<0?'Hai speso più di quanto è entrato':'Quota delle entrate che ti resta',p:`Entrate ${eur0(s.i)}, spese ${eur0(s.o)}: ${sav<0?'mancano':'restano'} ${eur0(Math.abs(sav))}.`})}
-  const ids=Object.keys(s.by).sort((a,b)=>s.by[b]-s.by[a]);
-  if(ids.length){const id=ids[0],n=s.cnt[id];const one=n===1?out.find(t=>t.c===id):null;L.push({fig:Math.round(s.by[id]/s.o*100)+'%',h:cat(id).n+' è la voce più pesante',p:one?`${eur0(s.by[id])} in un solo pagamento: ${name(one)}, ${fd(one.d)}.`:`${eur0(s.by[id])} in ${n} pagamenti, in media ${eur(s.by[id]/n)} l'uno.`});if(one)var skipBig=one.id}
-  const mg={};for(const t of out){const k=mkKey(name(t));(mg[k]||={n:name(t),c:0,a:0}).c++;mg[k].a+=t.a}
-  const hab=Object.values(mg).filter(x=>x.c>=3).sort((a,b)=>b.c-a.c)[0];
-  const span=Math.max(7,day||dim);
-  if(hab)L.push({fig:hab.c+' volte',h:hab.n+' è la tua abitudine',p:`${eur0(hab.a)} questo mese. Allo stesso ritmo fanno circa ${eur0(hab.a/span*365)} all'anno.`});
-  const sm=out.filter(t=>t.a<1000);if(sm.length>=5){const a=sm.reduce((x,t)=>x+t.a,0);L.push({fig:eur0(a),h:`${sm.length} spese sotto i 10 €`,p:`Prese una alla volta non si notano: insieme sono il ${Math.round(a/s.o*100)}% di quello che hai speso.`})}
-  if(s.tr){const to=[...new Set(s.it.filter(t=>t.t==='tr'&&!t.in).map(t=>name(t).split(' ')[0]))].slice(0,3).join(', ');L.push({fig:eur0(s.tr),h:'Spostati su '+to,p:revDone(view)?`Non li conto come spese: quello che spendi su Revolut compare voce per voce dall'estratto importato.`:`Non li conto come spese perché sono ancora soldi tuoi. Per vedere come li spendi, importa l'estratto Revolut da Dati.`})}
-  const big=out.slice().sort((a,b)=>b.a-a.a)[0];if(big&&s.o&&big.a/s.o>.15&&big.id!==skipBig)L.push({fig:eur0(big.a),h:'La spesa più grande',p:`${name(big)}, ${fd(big.d)}: da sola è il ${Math.round(big.a/s.o*100)}% del mese.`});
-  const we=out.filter(t=>{const[y,mm,d]=t.d.split('-').map(Number),w=new Date(y,mm-1,d).getDay();return w===0||w===6}).reduce((x,t)=>x+t.a,0);
-  if(s.o>0&&out.length>=8&&we/s.o>.45)L.push({fig:Math.round(we/s.o*100)+'%',h:'Il weekend pesa',p:we/s.o>.5?`Spendi di più tra sabato e domenica che in tutti gli altri cinque giorni messi insieme.`:`Quasi metà della spesa cade tra sabato e domenica, che sono 2 giorni su 7.`});
+const NEEDS=['spesa','casa','auto','salute','commissioni'];
+let per=1;try{const p=localStorage.getItem('finanze.per');if(p)per=p==='y'?'y':(+p||1)}catch(e){}
+function rangeKs(){const n=per==='y'?+view.slice(5):per,ks=[];let k=view;for(let i=0;i<n;i++){ks.unshift(k);k=prevK(k)}return ks}
+function backKs(k,n){const r=[];for(let i=0;i<n;i++){r.unshift(k);k=prevK(k)}return r}
+function agg(ks){const it=ks.flatMap(k=>items(k));let o=0,i=0,tr=0;const by={},cnt={};
+  for(const t of it){if(t.t==='in')i+=t.a;else if(t.t==='tr'){if(!t.in)tr+=t.a}else{o+=t.a;by[t.c]=(by[t.c]||0)+t.a;cnt[t.c]=(cnt[t.c]||0)+1}}
+  return{it,out:it.filter(t=>t.t==='out'),o,i,tr,by,cnt,days:ks.reduce((d,k)=>d+info(k).day,0)||1}}
+const mlab=k=>MESI[+k.slice(5)-1].slice(0,3);
+function perLabel(ks){const a=ks[0],b=ks[ks.length-1];return ks.length===1?MESI[+a.slice(5)-1]+' '+a.slice(0,4):MESI[+a.slice(5)-1]+(a.slice(0,4)!==b.slice(0,4)?' '+a.slice(0,4):'')+' – '+MESI[+b.slice(5)-1]+' '+b.slice(0,4)}
+const SRCN={banca:'della banca',revolut:'di Revolut'};
+function rangeGap(ks){const st=srcStarts(),r=[],used=new Set(ks.flatMap(k=>items(k)).map(srcOf));for(const s of used)if(s!=='man'&&st[s]>ks[0]+'-01')r.push([s,st[s]]);return r}
+function weekend(t){const[y,m,d]=t.d.split('-').map(Number),w=new Date(y,m-1,d).getDay();return w===0||w===6}
+
+function insights(ks){
+  const A=agg(ks),L=[],one=ks.length===1,n=ks.length,{dim,isCur,day}=info(view);
+  if(!A.out.length&&!A.i)return L;
+  const gp=rangeGap(ks);
+  if(gp.length)L.push({k:'warn',fig:fd(gp[0][1]),h:one?'Mese incompleto':'Periodo incompleto',p:gp.map(([s,d])=>`I movimenti ${SRCN[s]||s} partono dal ${fd(d)}`).join('; ')+`: quello che c'era prima non è contato. Importa un periodo più lungo per un quadro completo.`});
+  if(one){
+    const pk=prevK(view),pc=cum(pk),pinf=info(pk),cd=isCur?Math.min(day,pinf.dim):pinf.dim;
+    if(pc[cd]>0&&A.o>0&&comparable(view,pk)){const diff=A.o-pc[cd];L.push({k:diff>0?'warn':'good',fig:(diff>0?'+':'−')+eur0(Math.abs(diff)),h:diff>0?'Stai spendendo di più':'Stai spendendo di meno',p:`Rispetto a ${MESI[pinf.m-1]}${isCur?' allo stesso giorno':''}: ${eur0(A.o)} contro ${eur0(pc[cd])}.`})}
+    if(isCur&&A.o>0&&day>=5){const big=A.out.filter(t=>t.a>=5000&&t.a>=A.o*.15),bs=big.reduce((x,t)=>x+t.a,0),proj=Math.round(bs+(A.o-bs)/day*dim);L.push({k:S.set.budget&&proj>S.set.budget?'warn':'',fig:eur0(proj),h:'Stima di fine mese',p:`Se continui come nei primi ${day} giorni`+(big.length?`, contando una volta sola ${big.length===1?'la spesa grossa di '+eur0(bs)+' ('+name(big[0])+')':'le '+big.length+' spese grosse ('+eur0(bs)+')'}`:'')+'.'+(S.set.budget?` Il budget è ${eur0(S.set.budget)}.`:'')})}
+  }else{
+    const pks=backKs(prevK(ks[0]),n),P=agg(pks);
+    if(!rangeGap([...pks,...ks]).length&&P.o>0&&A.o>0){const a=A.o/A.days,b=P.o/P.days,d=(a-b)/b;L.push({k:d>0?'warn':'good',fig:(d>0?'+':'−')+Math.abs(Math.round(d*100))+'%',h:d>0?'Spendi più di prima':'Spendi meno di prima',p:`In media ${eur(a)} al giorno, contro ${eur(b)} nei ${n} mesi precedenti (${perLabel(pks)}).`})}
+    L.push({fig:eur0(A.o/A.days*30.4),h:'Spesa media al mese',p:`${eur0(A.o)} in tutto da ${perLabel(ks)}`+(ks.includes(mkey(today()))?', con il mese in corso contato solo per i giorni passati.':'.')});
+  }
+  if(A.i){const sav=A.i-A.o;L.push({k:sav<0?'warn':'good',fig:Math.round(sav/A.i*100)+'%',h:sav<0?'Hai speso più di quanto è entrato':'Quota delle entrate che ti resta',p:`Entrate ${eur0(A.i)}, spese ${eur0(A.o)}: ${sav<0?'mancano':'restano'} ${eur0(Math.abs(sav))}${one?'':' nel periodo'}.`})}
+  const ids=Object.keys(A.by).sort((a,b)=>A.by[b]-A.by[a]);let skipBig=null;
+  if(ids.length){const id=ids[0],c=A.cnt[id],o1=c===1?A.out.find(t=>t.c===id):null;if(o1)skipBig=o1.id;
+    L.push({fig:Math.round(A.by[id]/A.o*100)+'%',h:cat(id).n+' è la voce più pesante',p:o1?`${eur0(A.by[id])} in un solo pagamento: ${name(o1)}, ${fd(o1.d)}.`:`${eur0(A.by[id])} in ${c} pagamenti, in media ${eur(A.by[id]/c)} l'uno.`})}
+  if(n>=2){const g={};for(const k of ks)for(const t of items(k))if(t.t==='out'){const key=mkKey(name(t));const x=(g[key]||={n:name(t),m:new Set(),a:0,last:null});x.m.add(k);x.a+=t.a;if(!x.last||t.d>=x.last.d)x.last=t}
+    const rec=Object.values(g).filter(x=>x.m.size>=Math.min(3,n)).sort((a,b)=>b.a-a.a);
+    if(rec.length){const tot=rec.reduce((s,x)=>s+x.a,0);L.push({fig:eur0(tot/n),h:'Pagamenti che tornano ogni mese',p:rec.slice(0,3).map(x=>`${x.n} (${x.m.size} mesi su ${n}, ultimo ${eur(x.last.a)})`).join(', ')+'. Valore medio al mese.'})}}
+  const mg={};for(const t of A.out){const k=mkKey(name(t));(mg[k]||={n:name(t),c:0,a:0}).c++;mg[k].a+=t.a}
+  const hab=Object.values(mg).filter(x=>x.c>=Math.max(3,n*2)).sort((a,b)=>b.c-a.c)[0];
+  if(hab)L.push({fig:hab.c+' volte',h:hab.n+' è la tua abitudine',p:`${eur0(hab.a)} ${one?'questo mese':'nel periodo'}. Allo stesso ritmo fanno circa ${eur0(hab.a/Math.max(7,A.days)*365)} all'anno.`});
+  const sm=A.out.filter(t=>t.a<1000);if(sm.length>=5){const a=sm.reduce((x,t)=>x+t.a,0);L.push({fig:eur0(a),h:`${sm.length} spese sotto i 10 €`,p:`Prese una alla volta non si notano: insieme sono il ${Math.round(a/A.o*100)}% di quello che hai speso.`})}
+  if(A.tr){const to=[...new Set(A.it.filter(t=>t.t==='tr'&&!t.in).map(t=>name(t).split(' ')[0]))].slice(0,3).join(', ');L.push({fig:eur0(A.tr),h:'Spostati su '+(to||'altri conti'),p:ks.some(revDone)?`Non li conto come spese: quello che spendi su Revolut compare voce per voce dall'estratto importato.`:`Non li conto come spese perché sono ancora soldi tuoi. Per vedere come li spendi, importa l'estratto Revolut da Dati.`})}
+  const big=A.out.slice().sort((a,b)=>b.a-a.a)[0];if(big&&A.o&&big.a/A.o>.15&&big.id!==skipBig)L.push({fig:eur0(big.a),h:'La spesa più grande',p:`${name(big)}, ${fd(big.d)}: da sola è il ${Math.round(big.a/A.o*100)}% ${one?'del mese':'del periodo'}.`});
+  const we=A.out.filter(weekend).reduce((x,t)=>x+t.a,0);
+  if(A.o>0&&A.out.length>=8&&we/A.o>.45)L.push({fig:Math.round(we/A.o*100)+'%',h:'Il weekend pesa',p:we/A.o>.5?`Spendi di più tra sabato e domenica che in tutti gli altri cinque giorni messi insieme.`:`Quasi metà della spesa cade tra sabato e domenica, che sono 2 giorni su 7.`});
   return L}
+
+function donutHTML(A,n){const ids=Object.keys(A.by).sort((a,b)=>A.by[b]-A.by[a]);if(!ids.length)return'<p class="empty">Nessuna spesa nel periodo.</p>';
+  const R=64,C=2*Math.PI*R;let off=0;
+  const segs=ids.map(id=>{const len=A.by[id]/A.o*C,s=`<circle r="${R}" cx="90" cy="90" fill="none" stroke="${cat(id).c}" stroke-width="24" stroke-dasharray="${Math.max(.5,len-2).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 90 90)"/>`;off+=len;return s}).join('');
+  return`<div class="donut"><svg viewBox="0 0 180 180" role="img" aria-label="Spese per categoria"><circle r="${R}" cx="90" cy="90" fill="none" stroke="var(--soft)" stroke-width="24"/>${segs}<text x="90" y="88" text-anchor="middle" class="dt">${esc(eur0(A.o))}</text><text x="90" y="108" text-anchor="middle" class="ds">${n>1?esc(eur0(A.o/A.days*30.4))+' al mese':'spesi'}</text></svg><ul>${ids.slice(0,6).map(id=>`<li><button data-f="${id}"><span class="dot" style="background:${cat(id).c}"></span><span class="nm">${esc(cat(id).n)}</span><b>${Math.round(A.by[id]/A.o*100)}%</b></button></li>`).join('')}${ids.length>6?`<li class="mut" style="padding:4px 0">+ altre ${ids.length-6}</li>`:''}</ul></div>`}
+
+function splitHTML(A){
+  const nd=NEEDS.reduce((s,c)=>s+(A.by[c]||0),0),wt=A.o-nd,col={n:'#3b73e0',w:'#f08a3e',s:'#2fa36b',x:'var(--cor)'};
+  const note='<p class="mut" style="margin:12px 0 0">Necessità: spesa, casa e bollette, auto e trasporti, salute, commissioni. Desideri: tutto il resto. Il riferimento è la regola 50/30/20 (metà delle entrate alle necessità, 30% ai desideri, 20% da parte): è un\'indicazione di massima, non un obbligo.</p>';
+  if(!A.o&&!A.i)return'<p class="empty">Nessun movimento nel periodo.</p>';
+  if(!A.i)return`<p style="margin:0 0 10px;font-size:15px">Nessuna entrata nel periodo, quindi divido solo le spese.</p><div class="sbar"><i style="flex:${nd};background:${col.n}"></i><i style="flex:${wt};background:${col.w}"></i></div><div class="srow"><span class="dot" style="background:${col.n}"></span><span>Necessità</span><b>${eur0(nd)}</b><em>${A.o?Math.round(nd/A.o*100):0}%</em></div><div class="srow"><span class="dot" style="background:${col.w}"></span><span>Desideri</span><b>${eur0(wt)}</b><em>${A.o?Math.round(wt/A.o*100):0}%</em></div>`+note;
+  const sv=A.i-A.o,base=Math.max(A.i,A.o),pc=v=>Math.round(v/A.i*100);
+  const rows=[['Necessità',nd,50,col.n,pc(nd)>50],['Desideri',wt,30,col.w,pc(wt)>30],[sv>=0?'Risparmio':'Oltre le entrate',Math.abs(sv),20,sv>=0?col.s:col.x,sv<0||pc(sv)<20]];
+  return`<div class="sbar">${rows.map(r=>`<i style="flex:${r[1]/base};background:${r[3]}"></i>`).join('')}${A.o<A.i?'':''}</div><div class="sbar tgt"><i style="flex:50;background:${col.n}"></i><i style="flex:30;background:${col.w}"></i><i style="flex:20;background:${col.s}"></i></div><p class="mut" style="margin:2px 0 8px;font-size:12px">Sopra: come le hai usate. Sotto: il riferimento 50/30/20.</p>`+
+    rows.map(r=>`<div class="srow"><span class="dot" style="background:${r[3]}"></span><span>${r[0]}</span><b>${eur0(r[1])}</b><em class="${r[4]?'over':''}">${sv<0&&r[0]!=='Necessità'&&r[0]!=='Desideri'?'':pc(r[1])+'% · obiettivo '+r[2]+'%'}</em></div>`).join('')+note}
+
+function trendHTML(ks){
+  const tk=ks.length>=6?ks:backKs(view,6),B=S.set.budget||0,st=tk.map(k=>stats(k)),tot={};
+  for(const s of st)for(const c in s.by)tot[c]=(tot[c]||0)+s.by[c];
+  const top=Object.keys(tot).sort((a,b)=>tot[b]-tot[a]).slice(0,5),mx=Math.max(1,B,...st.map(s=>s.o))*1.15;
+  const over=B?st.filter(s=>s.o>B).length:0;
+  return`<div class="plot">${B?`<div class="bline" style="bottom:${B/mx*100}%"></div>`:''}${tk.map((k,i)=>{const s=st[i],other=s.o-top.reduce((x,c)=>x+(s.by[c]||0),0);
+    return`<div class="col ${ks.includes(k)?'in':''}"><span class="v">${s.o?eur0(s.o):''}</span><div class="bar" style="height:${s.o/mx*100}%">${top.map(c=>s.by[c]?`<i style="flex:${s.by[c]};background:${cat(c).c}"></i>`:'').join('')}${other>0?`<i style="flex:${other};background:var(--bar)"></i>`:''}</div></div>`}).join('')}</div>
+  <div class="mlabs">${tk.map(k=>`<span class="${k===view?'on':''}">${mlab(k)}</span>`).join('')}</div>
+  <div class="tleg">${top.map(c=>`<span><i style="background:${cat(c).c}"></i>${esc(cat(c).n)}</span>`).join('')}<span><i style="background:var(--bar)"></i>Altre</span>${B?`<span><i class="dash"></i>Budget ${eur0(B)}</span>`:''}</div>
+  ${B?`<p class="mut" style="margin:8px 0 0">${over?`Sopra il budget in ${over} mesi su ${tk.length}.`:'Budget rispettato in tutti i mesi.'}</p>`:`<p class="mut" style="margin:8px 0 0">Imposta un budget mensile in <a href="#altro">Dati</a> per vedere la linea del limite.</p>`}`}
+
 function renderAnalysis(){
   if(!ready)return;
-  const L=insights();
-  $('#ins').innerHTML=L.length?L.map(x=>`<div class="card ${x.k||''}"><div class="fig">${esc(x.fig)}</div><h3>${esc(x.h)}</h3><p>${esc(x.p)}</p></div>`).join(''):'<div class="card"><p class="mut" style="margin:0">Ancora pochi dati per questo mese. Importa i movimenti della banca da Dati oppure segna le spese con il +.</p></div>';
-  const s=stats(view),cb=S.set.cb||{},ids=OUT.map(c=>c.id).filter(id=>s.by[id]||cb[id]).sort((a,b)=>(s.by[b]||0)-(s.by[a]||0)),max=Math.max(1,...ids.map(id=>Math.max(s.by[id]||0,cb[id]||0)));
-  $('#cats').innerHTML=ids.length?ids.map(id=>{const c=cat(id),v=s.by[id]||0,n=s.cnt[id]||0,b=cb[id]||0,ov=b&&v>b;
-    return`<button class="crow" data-f="${id}"><span class="av" style="background:${c.c}22;color:${c.c}"><span class="dot" style="background:${c.c};width:12px;height:12px"></span></span><span class="t"><b>${esc(c.n)}</b><small>${n} ${n===1?'pagamento':'pagamenti'}${n?' · media '+eur(v/n):''}</small><span class="bar"><i style="width:${v/max*100}%;background:${ov?'var(--cor)':c.c}"></i>${b?`<u style="left:${Math.min(100,b/max*100)}%"></u>`:''}</span></span><span class="v ${ov?'over':''}">${eur0(v)}<small>${b?'di '+eur0(b):s.o?Math.round(v/s.o*100)+'%':''}</small></span></button>`}).join(''):'<p class="empty">Nessuna spesa.</p>';
-  const mg={};for(const t of s.it)if(t.t==='out'){const k=mkKey(name(t));(mg[k]||={n:name(t),c:t.c,k:0,a:0}).k++;mg[k].a+=t.a}
+  const ks=rangeKs(),A=agg(ks),n=ks.length;
+  document.querySelectorAll('.pchips button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p)===String(per)));
+  $('#plab').textContent=perLabel(ks)+(n>1?` · ${n} mesi`:'');
+  const L=insights(ks);
+  $('#ins').innerHTML=L.length?L.map(x=>`<div class="card ${x.k||''}"><div class="fig">${esc(x.fig)}</div><h3>${esc(x.h)}</h3><p>${esc(x.p)}</p></div>`).join(''):'<div class="card"><p class="mut" style="margin:0">Ancora pochi dati per questo periodo. Importa i movimenti della banca da Dati oppure segna le spese con il +.</p></div>';
+  $('#donut').innerHTML=donutHTML(A,n);
+  $('#split').innerHTML=splitHTML(A);
+  $('#trend').innerHTML=trendHTML(ks);
+  const cb=S.set.cb||{},ids=OUT.map(c=>c.id).filter(id=>A.by[id]||cb[id]).sort((a,b)=>(A.by[b]||0)-(A.by[a]||0)),max=Math.max(1,...ids.map(id=>Math.max(A.by[id]||0,(cb[id]||0)*n)));
+  $('#cats').innerHTML=ids.length?ids.map(id=>{const c=cat(id),v=A.by[id]||0,k=A.cnt[id]||0,b=(cb[id]||0)*n,ov=b&&v>b;
+    return`<button class="crow" data-f="${id}"><span class="av" style="background:${c.c}22;color:${c.c}"><span class="dot" style="background:${c.c};width:12px;height:12px"></span></span><span class="t"><b>${esc(c.n)}</b><small>${k} ${k===1?'pagamento':'pagamenti'}${n>1?(v?' · '+eur0(v/A.days*30.4)+' al mese':''):(k?' · media '+eur(v/k):'')}</small><span class="bar"><i style="width:${v/max*100}%;background:${ov?'var(--cor)':c.c}"></i>${b?`<u style="left:${Math.min(100,b/max*100)}%"></u>`:''}</span></span><span class="v ${ov?'over':''}">${eur0(v)}<small>${b?'di '+eur0(b):A.o?Math.round(v/A.o*100)+'%':''}</small></span></button>`}).join(''):'<p class="empty">Nessuna spesa.</p>';
+  const mg={};for(const t of A.out){const k=mkKey(name(t));(mg[k]||={n:name(t),c:t.c,k:0,a:0}).k++;mg[k].a+=t.a}
   const top=Object.values(mg).sort((a,b)=>b.k-a.k||b.a-a.a).slice(0,6);
   $('#merch').innerHTML=top.length?top.map(x=>{const c=cat(x.c),ini=x.n.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();return`<div class="crow"><span class="av" style="background:${c.c}22;color:${c.c}">${esc(ini)}</span><span class="t"><b>${esc(x.n)}</b><small>${x.k} ${x.k===1?'volta':'volte'} · ${esc(c.n)}</small></span><span class="v">${eur0(x.a)}</span></div>`}).join(''):'<p class="empty">Nessuna spesa.</p>';
-  const wd=[0,0,0,0,0,0,0];for(const t of s.it)if(t.t==='out'){const[y,mm,d]=t.d.split('-').map(Number);wd[(new Date(y,mm-1,d).getDay()+6)%7]+=t.a}
+  const wd=[0,0,0,0,0,0,0];for(const t of A.out){const[y,mm,d]=t.d.split('-').map(Number);wd[(new Date(y,mm-1,d).getDay()+6)%7]+=t.a}
   const wm=Math.max(1,...wd),wi=wd.indexOf(Math.max(...wd));
-  $('#wdays').innerHTML=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map((n,i)=>`<div class="${i===wi&&wd[i]?'on':''}"><i style="height:${wd[i]/wm*100}%">${wd[i]?`<b>${eur0(wd[i])}</b>`:''}</i>${n}</div>`).join('');
-  const ks=[];{let k=view;for(let n=0;n<6;n++){ks.unshift(k);k=prevK(k)}}
-  const vs=ks.map(k=>stats(k).o),tm=Math.max(1,...vs);
-  $('#trend').innerHTML=ks.map((k,i)=>`<div class="${k===view?'on':''}"><i style="height:${vs[i]/tm*100}%">${vs[i]?`<b>${eur0(vs[i])}</b>`:''}</i>${MESI[+k.slice(5)-1].slice(0,3)}</div>`).join('');
+  $('#wdays').innerHTML=['Lun','Mar','Mer','Gio','Ven','Sab','Dom'].map((nm,i)=>`<div class="${i===wi&&wd[i]?'on':''}"><i style="height:${wd[i]/wm*100}%">${wd[i]?`<b>${eur0(wd[i])}</b>`:''}</i>${nm}</div>`).join('');
 }
+document.addEventListener('click',e=>{const b=e.target.closest('.pchips [data-p]');if(!b)return;per=b.dataset.p==='y'?'y':+b.dataset.p;try{localStorage.setItem('finanze.per',String(per))}catch(err){}renderAnalysis()});
 
 const toEur=c=>c?String(c/100).replace('.',','):'';
 function renderData(){

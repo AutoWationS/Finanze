@@ -1,6 +1,6 @@
 // Cache per far funzionare l'app anche offline.
 // Quando pubblichi una nuova versione, cambia il numero qui sotto.
-const V = 'finanze-v1';
+const V = 'finanze-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
