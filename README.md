@@ -47,4 +47,5 @@ Mandagli il link. Ognuno la installa sul proprio telefono e ha i propri dati: ne
 
 - **Intesa Sanpaolo**: Excel "Lista operazioni". Usa le categorie della banca.
 - **Revolut**: estratto conto CSV, sia quello consolidato sia quello classico.
+- **PayPal**: attività in CSV (paypal.com → Attività → Report). Le ricariche dalla banca e i blocchi temporanei vengono scartati, e gli addebiti PayPal sulla banca diventano trasferimenti per il periodo coperto dal file PayPal.
 - Altre banche: qualsiasi Excel o CSV con colonne *Data* e *Importo* (oppure *Entrate*/*Uscite*). In questo caso le categorie si deducono dalla descrizione.

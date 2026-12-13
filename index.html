@@ -204,7 +204,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
   <div class="card" id="cov"></div>
   <h2>Importa dalla banca</h2>
   <div class="card">
-    <p style="margin:0 0 12px;font-size:15px">Carica la lista movimenti di Intesa (Excel) o l'estratto conto di Revolut (Excel o CSV). Per Intesa uso le categorie della banca; le ricariche tra i tuoi conti sono trasferimenti e non contano come spese. I movimenti già importati vengono saltati.</p>
+    <p style="margin:0 0 12px;font-size:15px">Carica la lista movimenti di Intesa (Excel), l'estratto conto di Revolut o l'attività di PayPal (CSV). Per Intesa uso le categorie della banca; le ricariche tra i tuoi conti sono trasferimenti e non contano come spese. I movimenti già importati vengono saltati.</p>
     <label class="btn" for="file">Scegli file</label><input id="file" type="file" accept=".xlsx,.xls,.csv,.txt" hidden>
     <div id="impres" style="margin-top:14px"></div>
   </div>
@@ -295,18 +295,20 @@ const MESI=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','ag
 const fd=s=>{const[y,m,d]=s.split('-').map(Number);return d+' '+MESI[m-1].slice(0,3)+(y!==new Date().getFullYear()?' '+y:'')};
 
 /*PARSE*/
-const OUT=[{id:'spesa',n:'Spesa',c:'#2fa36b'},{id:'ristoranti',n:'Bar e ristoranti',c:'#f08a3e'},{id:'auto',n:'Auto e trasporti',c:'#3b73e0'},{id:'casa',n:'Casa e bollette',c:'#8b5ad6'},{id:'abbonamenti',n:'Abbonamenti',c:'#16a8a8'},{id:'shopping',n:'Shopping',c:'#e0509a'},{id:'svago',n:'Svago e viaggi',c:'#d4a514'},{id:'salute',n:'Salute',c:'#e04848'},{id:'tabacchi',n:'Tabacchi',c:'#9c7a5b'},{id:'commissioni',n:'Commissioni e tasse',c:'#64748b'},{id:'persone',n:'Pagati ad altri',c:'#c2410c'},{id:'altro',n:'Altro',c:'#8a948f'}];
-const IN=[{id:'stipendio',n:'Stipendio',c:'#1d8a52'},{id:'entrate',n:'Altre entrate',c:'#57a86a'}];
+const OUT=[{id:'spesa',n:'Spesa',c:'#2fa36b'},{id:'ristoranti',n:'Bar e ristoranti',c:'#f08a3e'},{id:'auto',n:'Auto e trasporti',c:'#3b73e0'},{id:'casa',n:'Casa e bollette',c:'#8b5ad6'},{id:'abbonamenti',n:'Abbonamenti',c:'#16a8a8'},{id:'shopping',n:'Shopping',c:'#e0509a'},{id:'svago',n:'Svago e viaggi',c:'#d4a514'},{id:'salute',n:'Salute',c:'#e04848'},{id:'tabacchi',n:'Tabacchi',c:'#9c7a5b'},{id:'commissioni',n:'Commissioni e tasse',c:'#64748b'},{id:'persone',n:'Pagati ad altri',c:'#c2410c'},{id:'giochi',n:'Scommesse e giochi',c:'#a21caf'},{id:'donazioni',n:'Donazioni',c:'#0e7490'},{id:'altro',n:'Altro',c:'#8a948f'}];
+const IN=[{id:'stipendio',n:'Stipendio',c:'#1d8a52'},{id:'rimborsi',n:'Da amici e rimborsi',c:'#86b04a'},{id:'entrate',n:'Altre entrate',c:'#57a86a'}];
+const GIOCHI=/pokerstars|domus ?bet|\bsnai\b|sisal|lottomatica|bet365|eurobet|goldbet|tsg italy|fluttersea|betflag|\bplanetwin/;
 const TR=[{id:'trasferimento',n:'Tra i tuoi conti',c:'#9aa39f'}];
 const ALL=[...OUT,...IN,...TR];
 const cat=id=>ALL.find(c=>c.id===id)||OUT[OUT.length-1];
 const listFor=t=>t==='in'?IN:t==='tr'?TR:OUT;
 const TRANSFER=/\b(revolut|satispay|hype|n26|wise|postepay|giroconto|ricarica (carta|prepagata)|trade republic|scalable|degiro|directa|fineco|moneyfarm)\b/;
 const BANK=[[/aliment|supermerc/,'spesa'],[/ristor|\bbar\b/,'ristoranti'],[/carbur|trasport|pedagg|parchegg|auto|mezzi|taxi/,'auto'],[/utenz|domicil|casa|affitt|mutuo|arred|manutenz|elettrodom/,'casa'],[/abbonam|telefon|internet|pay tv/,'abbonamenti'],[/abbigl|elettron|shopping|regal|accessori|cura della persona/,'shopping'],[/viagg|vacanz|tempo libero|sport|spettacol|libri|film|musica|hobby|giochi|intratten/,'svago'],[/salute|farmac|medic|benessere|ottic/,'salute'],[/tabacc/,'tabacchi'],[/imposte|bolli|commission|tasse|canone|interessi/,'commissioni'],[/giroconto|trasferim/,'trasferimento']];
-const KW=[['spesa',/esselunga|conad|\bcoop\b|carrefour|\blidl\b|eurospin|despar|todis|\baldi\b|penny|supermerc|\btigre\b|famila|naturasi|pewex|md discount|market|alimentari|macelleria|frutta/],['ristoranti',/ristor|pizzer| bar |caff[eè']|trattoria|osteria|mcdonald|burger|sushi|\bpoke\b|deliveroo|glovo|just ?eat|beer| pub |gelat|bistrot|kfc|panific|forno/],['auto',/tesla|supercharg|enel ?x|ewiva|ionity|telepass|autostrad|parchegg|\b(eni|q8|ip|tamoil|esso|agip|api)\b|benzin|carburant|distributore|trenitalia|\bitalo\b|\batac\b|\buber\b|free ?now|cotral/],['abbonamenti',/netflix|spotify|disney|prime video|apple\.com|icloud|youtube|dazn|now tv| sky |anthropic|claude|openai|chatgpt|microsoft|adobe|github/],['casa',/enel energia|\bacea\b|\bhera\b|\biren\b|\ba2a\b|edison|sorgenia|condomin|affitto|\btim\b|vodafone|wind ?tre|iliad|fastweb|ikea|leroy|brico/],['shopping',/amazon|zalando|decathlon|mediaworld|unieuro|euronics|zara|h&m|shein|ebay|vinted|primark|ovs/],['svago',/ryanair|easyjet|ita airways|booking|airbnb|cinema|teatro|ticket|steam|playstation|nintendo|hotel|expedia|pokerstars|snai|sisal|\bbet|lottomatica/],['salute',/farmaci|parafarm|medic|dentist|ottic|clinic|laborator/],['tabacchi',/tabacc/],['commissioni',/commission|canone|bollo|imposta/]];
+const KW=[['giochi',GIOCHI],['donazioni',/medici senza frontiere|\bmsf\b|unicef|emergency|save the children|donazion|onlus|amnesty|\bwwf\b/],['spesa',/esselunga|conad|\bcoop\b|carrefour|\blidl\b|eurospin|despar|todis|\baldi\b|penny|supermerc|\btigre\b|famila|naturasi|pewex|md discount|market|alimentari|macelleria|frutta/],['ristoranti',/ristor|pizzer| bar |caff[eè']|trattoria|osteria|mcdonald|burger|sushi|\bpoke\b|deliveroo|glovo|just ?eat|beer| pub |gelat|bistrot|kfc|panific|forno/],['auto',/tesla|supercharg|enel ?x|ewiva|ionity|telepass|autostrad|parchegg|\b(eni|q8|ip|tamoil|esso|agip|api)\b|benzin|carburant|distributore|trenitalia|\bitalo\b|\batac\b|\buber\b|free ?now|cotral/],['abbonamenti',/netflix|spotify|disney|prime video|apple\.com|apple services|itunes|icloud|youtube|dazn|now tv| sky |anthropic|claude|openai|chatgpt|microsoft|adobe|github/],['casa',/enel energia|\bacea\b|\bhera\b|\biren\b|\ba2a\b|edison|sorgenia|condomin|affitto|\btim\b|vodafone|wind ?tre|iliad|fastweb|ikea|leroy|brico/],['shopping',/amazon|zalando|decathlon|mediaworld|unieuro|euronics|zara|h&m|shein|ebay|vinted|primark|ovs/],['svago',/motorent|rent a |ryanair|easyjet|ita airways|booking|airbnb|cinema|teatro|ticket|steam|playstation|nintendo|hotel|expedia|pokerstars|snai|sisal|\bbet|lottomatica/],['salute',/farmaci|parafarm|medic|dentist|ottic|clinic|laborator/],['tabacchi',/tabacc/],['commissioni',/commission|canone|bollo|imposta/]];
 function classify(desc,bankCat,sign){
   const s=' '+desc.toLowerCase().replace(/effettuato il .*? presso /g,' ').replace(/carta n\.?\s*\d+.*$/g,' ')+' ',b=String(bankCat||'').toLowerCase().trim();
   if(TRANSFER.test(s))return{t:'tr',c:'trasferimento'};
+  if(sign>0&&/\bpaypal\b/.test(s))return{t:'tr',c:'trasferimento'};
   if(sign>0){if(/\bpaga\b|stipend|emolument|retribuz/.test(s))return{t:'in',c:'stipendio'};if(/giroconto|trasferim/.test(b))return{t:'tr',c:'trasferimento'};return{t:'in',c:'entrate'}}
   for(const[re,c]of BANK)if(b&&re.test(b))return c==='trasferimento'?{t:'tr',c}:{t:'out',c};
   for(const[c,re]of KW)if(re.test(s))return{t:'out',c};
@@ -337,20 +339,32 @@ function parseDate(v){
   return null}
 function parseAmt(v){if(typeof v==='number')return Math.round(v*100);let s=String(v??'').replace(/[€\s]/g,'');if(!s)return 0;if(/,\d{1,2}$/.test(s)||(s.includes(',')&&!s.includes('.')))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'');const n=parseFloat(s);return isFinite(n)?Math.round(n*100):NaN}
 function parseRows(rows){
-  const nz=v=>String(v??'').trim().toLowerCase();let h=-1,period=null,ps=null,pe=null;
+  const nz=v=>String(v??'').replace(/^\ufeff/,'').replace(/^"|"$/g,'').trim().toLowerCase();let h=-1,period=null,ps=null,pe=null;
   for(let r=0;r<Math.min(rows.length,60);r++){const c=(rows[r]||[]).map(nz);
     const i1=c.findIndex(x=>x.startsWith('data inizio'));if(i1>=0)ps=parseDate(rows[r][i1+1]);
     const i2=c.findIndex(x=>x.startsWith('data fine'));if(i2>=0)pe=parseDate(rows[r][i2+1]);
-    if(c.some(x=>x==='data'||x.startsWith('data ')||/(^|\s)date$/.test(x))&&c.some(x=>/importo|ammontare|amount|uscit|addebit|^dare|entrat|accredit|^avere/.test(x))&&!c.some(x=>x.startsWith('data inizio'))){h=r;break}}
+    if(c.some(x=>x==='data'||x.startsWith('data ')||/(^|\s)date$/.test(x))&&c.some(x=>/importo|ammontare|amount|^netto$|uscit|addebit|^dare|entrat|accredit|^avere/.test(x))&&!c.some(x=>x.startsWith('data inizio'))){h=r;break}}
   if(ps&&pe)period=[ps,pe];
   const rvFile=rows.slice(0,h<0?40:h).some(r=>(r||[]).some(x=>/revolut/i.test(String(x))));
   if(h<0)throw new Error('non trovo le colonne Data e Importo');
   const H=rows[h].map(nz),find=(re,not)=>H.findIndex(x=>re.test(x)&&!(not&&not.test(x)));
   let cD=find(/^data( contabile| operazione| contabilizzazione)?$/);if(cD<0)cD=find(/^data/,/valuta/);if(cD<0)cD=find(/started date|^date$/);if(cD<0)cD=find(/^data|date$/);
-  const cA=find(/importo|ammontare|^amount$|entrata\/uscita|money in\/out|in entrata e uscita/),cF=find(/^fee$|^commission/),cTy=find(/^type$|^tipo$/),cSt=find(/^state$|^stato$/),rv=rvFile||(cTy>=0&&cSt>=0&&H.some(x=>/^prodotto$|^product$/.test(x))),cO=find(/uscit|addebit|^dare/),cI=find(/entrat|accredit|^avere/),cC=find(/^categoria/);
+  const ppf=H.includes('codice transazione')&&H.includes('netto'),cNet=find(/^netto$/),cNome=find(/^nome$/),cTit=find(/^titolo oggetto$/),cObj=find(/^oggetto$/),cMsg=find(/^messaggio$/),cId=find(/^codice transazione$/);
+  const cA=find(/importo|ammontare|^amount$|entrata\/uscita|money in\/out|in entrata e uscita/),cF=find(/^fee$|^commission/),cTy=find(/^type$|^tipo$/),cSt=find(/^state$|^stato$/),rv=!ppf&&(rvFile||(cTy>=0&&cSt>=0&&H.some(x=>/^prodotto$|^product$/.test(x)))),cO=find(/uscit|addebit|^dare/),cI=find(/entrat|accredit|^avere/),cC=find(/^categoria/);
   const cT=[find(/descriz|description|operazione|causale/,/^data/),find(/dettagl|note|beneficiario|esercente/)].filter((x,i,a)=>x>=0&&a.indexOf(x)===i);
   const out=[];
   for(let r=h+1;r<rows.length;r++){const row=rows[r]||[],d=parseDate(row[cD]);if(!d)continue;
+    if(ppf){const ty=String(row[cTy]??'').toLowerCase(),st=String(row[cSt]??'').toLowerCase();
+      if(!/complet/.test(st)||/bonifico bancario sul conto|blocco conto|storno di blocco|autorizzazione/.test(ty))continue;
+      const v=parseAmt(row[cNet]);if(!v||isNaN(v))continue;
+      const nome=String(row[cNome]??'').trim(),tit=String(row[cTit]??'').trim(),msg=String(row[cMsg]??'').trim(),desc=[nome,tit,String(row[cObj]??'').trim()].filter(Boolean).join(' · ');
+      const person=/pagamento da cellulare|pagamento generico|invio di denaro|denaro (inviato|ricevuto)/.test(ty);let k;
+      if(/trasferimento avviato|prelievo|trasferimento (su|al) conto/.test(ty)||!nome)k={t:'tr',c:'trasferimento'};
+      else{k=classify(desc,'',v);if(k.t==='tr')k=v>0?{t:'in',c:'entrate'}:{t:'out',c:'altro'};
+        if(person&&v>0)k={t:'in',c:'rimborsi'};else if(person&&k.c==='altro')k={t:'out',c:'persone'}}
+      const brand=/^[\w-]+\.(it|com|eu|net)$/i.test(tit)?tit.replace(/\.(it|com|eu|net)$/i,''):'';
+      const nm=k.t==='tr'&&!nome?'PayPal → banca':((brand?clean(brand):clean(nome))+(msg&&msg.length<=28?' · '+msg:'')).slice(0,44);
+      out.push({id:uid(),d,a:Math.abs(v),t:k.t,c:k.c,n:nm,bc:'PayPal',ts:Date.now()+r,x:'pp|'+String(row[cId]??'').trim()||(d+'|'+v),v:3,src:'paypal'});continue}
     let v;if(cA>=0)v=parseAmt(row[cA]);else{const i=parseAmt(row[cI]),o=parseAmt(row[cO]);v=i?Math.abs(i):-Math.abs(o)}
     if(!v||isNaN(v))continue;
     if(rv&&/revert|declin|annull|rifiut|fail|stornat/i.test(String(row[cSt])))continue;
@@ -361,15 +375,16 @@ function parseRows(rows){
     if(rv&&(/top.?up|ricaric|exchange|cambio/.test(ty)||/^ricarica di|^top.?up/i.test(desc)||(v>0&&/^transfer|trasferim/.test(ty)&&/\b(intesa|da manuel|from manuel)\b/i.test(desc)))){k={t:'tr',c:'trasferimento'};inc=v>0}
     else if(rv&&k.t==='tr')k=v>0?{t:'in',c:'entrate'}:{t:'out',c:'altro'};
     if(k.c==='altro'&&v<0&&/^(pagamento a favore di|to |bonifico a favore di|transfer to)/i.test(desc))k={t:'out',c:'persone'};
-    const rec={id:uid(),d,a,t:k.t,c:k.c,n:clean(desc),bc:rv?'Revolut':bc,ts:Date.now()+r,x:(rv?'rv|':'')+d+'|'+a+'|'+sg+'|'+desc.toLowerCase().slice(0,40),v:2};if(rv)rec.src='revolut';if(inc)rec.in=true;out.push(rec)}
-  return{rows:out,period,src:rv?'Revolut':'banca'}}
+    if(rv&&v>0&&k.t==='in'&&/da parte di|^from /i.test(desc))k={t:'in',c:'rimborsi'};
+    const rec={id:uid(),d,a,t:k.t,c:k.c,n:clean(desc),bc:rv?'Revolut':bc,ts:Date.now()+r,x:(rv?'rv|':'')+d+'|'+a+'|'+sg+'|'+desc.toLowerCase().slice(0,40),v:3};if(rv)rec.src='revolut';if(inc)rec.in=true;out.push(rec)}
+  return{rows:out,period,src:ppf?'PayPal':rv?'Revolut':'banca'}}
 /*END*/
 
 /* ---------- dati ---------- */
 const S={set:{budget:0,cb:{},imports:[]},m:{}};
 let view=mkey(today()),db=null,base='',mode='wait',ready=false,filter='all';
 const LS='finanze.v1',chain={};
-function fixOld(t){t={...t};if(t.x&&t.v!==2&&!t.man){const k=classify(String(t.n||''),'',t.t==='in'?1:-1);t.t=k.t;t.c=k.c}return t}
+function fixOld(t){t={...t};if(t.x&&!t.v&&!t.man){const k=classify(String(t.n||''),'',t.t==='in'?1:-1);t.t=k.t;t.c=k.c}return t}
 function lsLoad(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){S.set={...S.set,...(j.set||{})};S.m={};for(const k in (j.m||{}))S.m[k]=j.m[k].map(fixOld)}}catch(e){}}
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 function write(name,data){if(mode==='local'){lsSave();return}
@@ -381,7 +396,7 @@ const note=t=>{$('#note').textContent=t};
 
 /* ---------- calcoli ---------- */
 const items=k=>S.m[k]||[];
-const name=t=>t.v===2||!t.x?(t.n||cat(t.c).n):clean(t.n);
+const name=t=>t.v>=2||!t.x?(t.n||cat(t.c).n):clean(t.n);
 function info(k){const[y,m]=k.split('-').map(Number),dim=new Date(y,m,0).getDate(),cur=mkey(today());return{y,m,dim,isCur:k===cur,day:k===cur?new Date().getDate():(k<cur?dim:0)}}
 const prevK=k=>{let[y,m]=k.split('-').map(Number);if(--m<1){m=12;y--}return y+'-'+pad2(m)};
 function stats(k){const it=items(k);let o=0,i=0,tr=0;const by={},cnt={};
@@ -480,7 +495,7 @@ function agg(ks){const it=ks.flatMap(k=>items(k));let o=0,i=0,tr=0;const by={},c
   return{it,out:it.filter(t=>t.t==='out'),o,i,tr,by,cnt,days:ks.reduce((d,k)=>d+info(k).day,0)||1}}
 const mlab=k=>MESI[+k.slice(5)-1].slice(0,3);
 function perLabel(ks){const a=ks[0],b=ks[ks.length-1];return ks.length===1?MESI[+a.slice(5)-1]+' '+a.slice(0,4):MESI[+a.slice(5)-1]+(a.slice(0,4)!==b.slice(0,4)?' '+a.slice(0,4):'')+' – '+MESI[+b.slice(5)-1]+' '+b.slice(0,4)}
-const SRCN={banca:'della banca',revolut:'di Revolut'};
+const SRCN={banca:'della banca',revolut:'di Revolut',paypal:'di PayPal'};
 function rangeGap(ks){const st=srcStarts(),r=[],used=new Set(ks.flatMap(k=>items(k)).map(srcOf));for(const s of used)if(s!=='man'&&st[s]>ks[0]+'-01')r.push([s,st[s]]);return r}
 function weekend(t){const[y,m,d]=t.d.split('-').map(Number),w=new Date(y,m-1,d).getDay();return w===0||w===6}
 
@@ -508,8 +523,9 @@ function insights(ks){
   const mg={};for(const t of A.out){const k=mkKey(name(t));(mg[k]||={n:name(t),c:0,a:0}).c++;mg[k].a+=t.a}
   const hab=Object.values(mg).filter(x=>x.c>=Math.max(3,n*2)).sort((a,b)=>b.c-a.c)[0];
   if(hab)L.push({fig:hab.c+' volte',h:hab.n+' è la tua abitudine',p:`${eur0(hab.a)} ${one?'questo mese':'nel periodo'}. Allo stesso ritmo fanno circa ${eur0(hab.a/Math.max(7,A.days)*365)} all'anno.`});
+  if(A.by.giochi){const win=A.it.filter(t=>t.t==='in'&&GIOCHI.test(name(t).toLowerCase())).reduce((x,t)=>x+t.a,0),bal=win-A.by.giochi;L.push({k:bal<0?'warn':'',fig:eur0(A.by.giochi),h:'Scommesse e giochi',p:`${A.cnt.giochi} ${A.cnt.giochi===1?'giocata':'giocate'}${win?`; rientrati ${eur0(win)}, ${bal===0?'in pari':'saldo '+(bal<0?'−':'+')+eur0(Math.abs(bal))}`:''}${one?'':' nel periodo'}.`})}
   const sm=A.out.filter(t=>t.a<1000);if(sm.length>=5){const a=sm.reduce((x,t)=>x+t.a,0);L.push({fig:eur0(a),h:`${sm.length} spese sotto i 10 €`,p:`Prese una alla volta non si notano: insieme sono il ${Math.round(a/A.o*100)}% di quello che hai speso.`})}
-  if(A.tr){const to=[...new Set(A.it.filter(t=>t.t==='tr'&&!t.in).map(t=>name(t).split(' ')[0]))].slice(0,3).join(', ');L.push({fig:eur0(A.tr),h:'Spostati su '+(to||'altri conti'),p:ks.some(revDone)?`Non li conto come spese: quello che spendi su Revolut compare voce per voce dall'estratto importato.`:`Non li conto come spese perché sono ancora soldi tuoi. Per vedere come li spendi, importa l'estratto Revolut da Dati.`})}
+  if(A.tr){const trs=A.it.filter(t=>t.t==='tr'&&!t.in),to=[...new Set(trs.map(t=>name(t)))].slice(0,3).join(', '),needRv=trs.some(t=>/revolut/i.test(name(t)))&&!ks.some(revDone);L.push({fig:eur0(A.tr),h:'Spostati tra i tuoi conti',p:`${to}. Non li conto come spese perché restano soldi tuoi.`+(needRv?' Per vedere come li spendi su Revolut, importa il suo estratto da Dati.':'')})}
   const big=A.out.slice().sort((a,b)=>b.a-a.a)[0];if(big&&A.o&&big.a/A.o>.15&&big.id!==skipBig)L.push({fig:eur0(big.a),h:'La spesa più grande',p:`${name(big)}, ${fd(big.d)}: da sola è il ${Math.round(big.a/A.o*100)}% ${one?'del mese':'del periodo'}.`});
   const we=A.out.filter(weekend).reduce((x,t)=>x+t.a,0);
   if(A.o>0&&A.out.length>=8&&we/A.o>.45)L.push({fig:Math.round(we/A.o*100)+'%',h:'Il weekend pesa',p:we/A.o>.5?`Spendi di più tra sabato e domenica che in tutti gli altri cinque giorni messi insieme.`:`Quasi metà della spesa cade tra sabato e domenica, che sono 2 giorni su 7.`});
@@ -627,17 +643,22 @@ $('#altro').addEventListener('change',e=>{const el=e.target;if(!el.matches('#bud
 function loadXLSX(){return window.XLSX?Promise.resolve():new Promise((ok,ko)=>{const s=document.createElement('script');s.src='xlsx.full.min.js';s.onload=ok;s.onerror=()=>ko(new Error('libreria non disponibile'));document.head.appendChild(s)})}
 $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!canWrite())return;const res=$('#impres');res.textContent='Lettura del file…';
   try{await loadXLSX();
-    const wb=/\.(csv|txt)$/i.test(f.name)?XLSX.read(await f.text(),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
+    const wb=/\.(csv|txt)$/i.test(f.name)?XLSX.read((await f.text()).replace(/^\ufeff/,''),{type:'string',raw:true}):XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});
     const{rows:all,period,src}=parseRows(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''}));
     if(!all.length)throw new Error('nessun movimento trovato');
     const pool={};for(const k in S.m)for(const t of S.m[k])if(t.x)(pool[t.x]||=[]).push(t);
     const fresh=[],upd=[];
-    for(const r of all){const ex=pool[r.x]&&pool[r.x].shift();if(!ex)fresh.push(r);else if(ex.v!==2)upd.push([ex,r])}
+    for(const r of all){const ex=pool[r.x]&&pool[r.x].shift();if(!ex)fresh.push(r);else if((ex.v||0)<3&&!ex.man)upd.push([ex,r])}
+    const ppAll=[...Object.values(S.m).flat().filter(t=>t.src==='paypal').map(t=>t.d),...(src==='PayPal'?all.map(t=>t.d):[])].sort(),ppA=ppAll[0],ppB=ppAll[ppAll.length-1];
+    const isPPdebit=t=>t.t==='out'&&t.src!=='paypal'&&t.src!=='revolut'&&/paypal/i.test(String(t.n)+' '+String(t.bc||''))&&ppA&&t.d>=ppA&&t.d<=ppB;
+    for(const r of fresh)if(isPPdebit(r)){r.t='tr';r.c='trasferimento'}
+    const ppConv=src==='PayPal'?Object.values(S.m).flat().filter(isPPdebit):[];
     const ds=all.map(t=>t.d).sort(),sum=t=>all.filter(x=>x.t===t&&!x.in).reduce((s,x)=>s+x.a,0);
-    res.innerHTML=`<div class="kv"><span>Tipo di file</span><b>${src==='Revolut'?'Estratto Revolut':'Lista movimenti banca'}</b></div><div class="kv"><span>Periodo del file</span><b>${period?fd(period[0])+' – '+fd(period[1]):'non indicato'}</b></div><div class="kv"><span>Movimenti trovati</span><b>${all.length}, dal ${fd(ds[0])} al ${fd(ds[ds.length-1])}</b></div><div class="kv"><span>Spese · entrate</span><b>${eur0(sum('out'))} · ${eur0(sum('in'))}</b></div>${sum('tr')?`<div class="kv"><span>Trasferimenti (non contano)</span><b>${eur0(sum('tr'))}</b></div>`:''}<div class="kv"><span>Da aggiungere</span><b>${fresh.length} nuovi${upd.length?', '+upd.length+' da sistemare':''}</b></div>${all.length-fresh.length-upd.length?`<p class="mut">${all.length-fresh.length-upd.length} erano già presenti e restano come sono.</p>`:''}`+(fresh.length||upd.length?`<button class="btn" id="doimp" style="width:100%;margin-top:12px">Importa</button>`:'');
+    res.innerHTML=`<div class="kv"><span>Tipo di file</span><b>${src==='Revolut'?'Estratto Revolut':src==='PayPal'?'Attività PayPal':'Lista movimenti banca'}</b></div><div class="kv"><span>Periodo del file</span><b>${period?fd(period[0])+' – '+fd(period[1]):'non indicato'}</b></div><div class="kv"><span>Movimenti trovati</span><b>${all.length}, dal ${fd(ds[0])} al ${fd(ds[ds.length-1])}</b></div><div class="kv"><span>Spese · entrate</span><b>${eur0(sum('out'))} · ${eur0(sum('in'))}</b></div>${sum('tr')?`<div class="kv"><span>Trasferimenti (non contano)</span><b>${eur0(sum('tr'))}</b></div>`:''}<div class="kv"><span>Da aggiungere</span><b>${fresh.length} nuovi${upd.length?', '+upd.length+' da sistemare':''}</b></div>${ppConv.length?`<p class="mut">${ppConv.length} addebiti PayPal già presenti dalla banca diventano trasferimenti, per non contare due volte le stesse spese.</p>`:''}${all.length-fresh.length-upd.length?`<p class="mut">${all.length-fresh.length-upd.length} erano già presenti e restano come sono.</p>`:''}`+(fresh.length||upd.length||ppConv.length?`<button class="btn" id="doimp" style="width:100%;margin-top:12px">Importa</button>`:'');
     const b=$('#doimp');if(b)b.onclick=()=>{if(!canWrite())return;const touched=new Set();
       for(const t of fresh){const k=mkey(t.d);(S.m[k]||=[]).push(t);touched.add(k)}
-      for(const[ex,r]of upd){Object.assign(ex,{t:r.t,c:r.c,n:r.n,bc:r.bc,v:2});touched.add(mkey(ex.d))}
+      for(const t of ppConv){t.t='tr';t.c='trasferimento';touched.add(mkey(t.d))}
+      for(const[ex,r]of upd){Object.assign(ex,{t:r.t,c:r.c,n:r.n,bc:r.bc,v:3});touched.add(mkey(ex.d))}
       touched.forEach(saveMonth);S.set.imports=[...(S.set.imports||[]),{at:today(),p:period||[ds[0],ds[ds.length-1]],n:fresh.length}];saveSet();
       res.textContent=`Fatto: ${fresh.length} aggiunti${upd.length?', '+upd.length+' sistemati con le categorie della banca':''}.`;view=mkey(ds[ds.length-1]);render();location.hash='#home';toast('Movimenti importati')};
   }catch(err){res.textContent='Non sono riuscito a leggere il file: '+err.message+'. Prova a esportarlo come Excel con le colonne Data, Operazione e Importo.'}};
