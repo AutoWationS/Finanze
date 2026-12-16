@@ -32,6 +32,7 @@ Su Android: apri l'indirizzo in Chrome, poi menu ⋮ → **Installa app**.
 - I dati sono salvati nel telefono, dentro l'app.
 - In **Dati → Backup → Salva backup** generi un file `.json` da tenere in iCloud Drive o in File. Con **Ripristina** lo ricarichi, anche su un altro telefono. Il ripristino aggiunge i movimenti mancanti e non cancella quelli già presenti.
 - Se elimini l'app dalla schermata Home, i dati vanno persi: fai prima un backup.
+- In **Dati → Cancella dati** puoi togliere i movimenti prima di una data (per esempio per ripartire da novembre) oppure tutto. Prima ti mostra quanti movimenti cancella e di che periodo, e serve una seconda conferma.
 
 ## Farla usare a un amico
 
@@ -45,7 +46,8 @@ Mandagli il link. Ognuno la installa sul proprio telefono e ha i propri dati: ne
 
 ## Import supportati
 
-- **Intesa Sanpaolo**: Excel "Lista operazioni". Usa le categorie della banca.
+- **Intesa Sanpaolo**: Excel "Lista operazioni" o CSV. Usa le categorie della banca.
+- **Fineco**: Excel o CSV dei movimenti del conto (colonne Moneymap comprese).
 - **Revolut**: estratto conto CSV, sia quello consolidato sia quello classico.
 - **PayPal**: attività in CSV (paypal.com → Attività → Report). Le ricariche dalla banca e i blocchi temporanei vengono scartati, e gli addebiti PayPal sulla banca diventano trasferimenti per il periodo coperto dal file PayPal.
 - Altre banche: qualsiasi Excel o CSV con colonne *Data* e *Importo* (oppure *Entrate*/*Uscite*). In questo caso le categorie si deducono dalla descrizione.
