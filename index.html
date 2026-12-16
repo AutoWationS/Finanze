@@ -48,7 +48,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 <div class="app">
 <div class="top"><h1 id="ttl">Home</h1><div class="mpick"><button id="prev" aria-label="Mese precedente">‹</button><span id="mlabel"></span><button id="next" aria-label="Mese successivo">›</button></div></div>
 <div id="note"></div>
-<div id="pbar"><div class="pchips" role="group" aria-label="Periodo"><button class="fchip" data-p="1">Mese</button><button class="fchip" data-p="3">3 mesi</button><button class="fchip" data-p="6">6 mesi</button><button class="fchip" data-p="y">Da inizio anno</button></div><p class="mut" id="plab"></p></div>
+<div id="pbar"><div class="pchips" role="group" aria-label="Periodo"><button class="fchip" data-p="1">Mese</button><button class="fchip" data-p="3">3 mesi</button><button class="fchip" data-p="6">6 mesi</button><button class="fchip" data-p="y">Da inizio anno</button><button class="fchip" data-p="c">Scegli mesi</button></div><div class="pcust" id="pcust" hidden><label>Da <select id="pfrom" class="dinp" aria-label="Primo mese"></select></label><label>a <select id="pto" class="dinp" aria-label="Ultimo mese"></select></label></div><p class="mut" id="plab"></p></div>
 
 <style>
 .hero{background:var(--hero);color:#fff;border-radius:26px;padding:20px 18px 14px}
@@ -146,6 +146,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 .cols .on{color:var(--ink);font-weight:700}
 </style>
 <style>
+.pcust{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}.pcust label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--mut)}.pcust select{text-transform:capitalize;padding:8px 10px;font-size:15px}
 .pchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.pchips::-webkit-scrollbar{display:none}
 #pbar{margin-bottom:12px}#plab{margin:8px 2px 0}#plab:empty{display:none}
 .donut{display:grid;grid-template-columns:minmax(0,136px) minmax(0,1fr);gap:14px;align-items:center}
@@ -447,7 +448,9 @@ function rowHTML(t){const c=cat(t.c),n=name(t),cls=t.t==='in'?'in':t.t==='tr'?'t
 
 function renderPer(){const ks=rangeKs(),n=ks.length;
   document.querySelectorAll('.pchips button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p)===String(per)));
-  $('#plab').textContent=n>1?perLabel(ks)+` · ${n} mesi`:''}
+  $('#plab').textContent=n>1?perLabel(ks)+` · ${n} mesi`:'';
+  const pc=$('#pcust');pc.hidden=per!=='c';if(per==='c'){const cur=mkey(today()),c=coverage();let k=cur;const lo=[c.a?mkey(c.a):cur,view,pfrom||cur].sort()[0],opts=[];while(k>=lo&&opts.length<120){opts.push(k);k=prevK(k)}
+    const o=sel=>opts.map(k=>`<option value="${k}"${k===sel?' selected':''}>${MESI[+k.slice(5)-1]} ${k.slice(0,4)}</option>`).join('');$('#pfrom').innerHTML=o(ks[0]);$('#pto').innerHTML=o(view)}}
 function cumRange(ks,cut){const vals=[],starts=[];let run=0;
   for(const k of ks){const{dim,isCur,day}=info(k),dl=new Array(dim+1).fill(0);for(const t of items(k))if(t.t==='out')dl[+t.d.slice(8)]+=t.a;
     starts.push(vals.length);const lim=cut&&(isCur||k>mkey(today()))?day:dim;for(let d=1;d<=lim;d++){run+=dl[d];vals.push(run)}}
@@ -515,8 +518,9 @@ function renderList(){
 
 const revDone=k=>items(k).some(t=>t.src==='revolut');
 const NEEDS=['spesa','casa','auto','salute','commissioni'];
-let per=1;try{const p=localStorage.getItem('finanze.per');if(p)per=p==='y'?'y':(+p||1)}catch(e){}
-function rangeKs(){const n=per==='y'?+view.slice(5):per,ks=[];let k=view;for(let i=0;i<n;i++){ks.unshift(k);k=prevK(k)}return ks}
+let per=1,pfrom='';try{const p=localStorage.getItem('finanze.per');if(p)per=p==='y'||p==='c'?p:(+p||1);pfrom=localStorage.getItem('finanze.pfrom')||''}catch(e){}
+function rangeKs(){if(per==='c'){const ks=[];let k=view;const a=pfrom&&pfrom<=view?pfrom:view;while(k>=a&&ks.length<60){ks.unshift(k);k=prevK(k)}return ks}
+  const n=per==='y'?+view.slice(5):per,ks=[];let k=view;for(let i=0;i<n;i++){ks.unshift(k);k=prevK(k)}return ks}
 function backKs(k,n){const r=[];for(let i=0;i<n;i++){r.unshift(k);k=prevK(k)}return r}
 function agg(ks){const it=ks.flatMap(k=>items(k));let o=0,i=0,tr=0;const by={},cnt={};
   for(const t of it){if(t.t==='in')i+=t.a;else if(t.t==='tr'){if(!t.in)tr+=t.a}else{o+=t.a;by[t.c]=(by[t.c]||0)+t.a;cnt[t.c]=(cnt[t.c]||0)+1}}
@@ -691,7 +695,10 @@ function renderAnalysis(){if(!ready)return;const ks=rangeKs(),A=agg(ks);
 const roF=new ResizeObserver(()=>drawFlow());roF.observe($('#flow'));
 $('#flow').addEventListener('click',e=>{const g=e.target.closest('[data-k]');if(!g)return;view=g.dataset.k;render()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;drill=drill===b.dataset.d?null:b.dataset.d;renderAnalysis();if(drill)$('#drill').scrollIntoView({behavior:'smooth',block:'start'})});
-document.addEventListener('click',e=>{const b=e.target.closest('.pchips [data-p]');if(!b)return;per=b.dataset.p==='y'?'y':+b.dataset.p;try{localStorage.setItem('finanze.per',String(per))}catch(err){}render()});
+document.addEventListener('click',e=>{const b=e.target.closest('.pchips [data-p]');if(!b)return;per=b.dataset.p==='y'||b.dataset.p==='c'?b.dataset.p:+b.dataset.p;if(per==='c'&&!pfrom)setFrom(prevK(view));try{localStorage.setItem('finanze.per',String(per))}catch(err){}render()});
+function setFrom(k){pfrom=k;try{localStorage.setItem('finanze.pfrom',k)}catch(e){}}
+$('#pfrom').onchange=e=>{const k=e.target.value;setFrom(k);if(k>view)view=k;render()};
+$('#pto').onchange=e=>{view=e.target.value;if(pfrom>view)setFrom(view);render()};
 
 const toEur=c=>c?String(c/100).replace('.',','):'';
 function renderData(){
